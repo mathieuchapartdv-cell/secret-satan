@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Secret Satan</title>
+<meta name="theme-color" content="#12070A">
+<meta name="description" content="Tirage au sort entre amis, avec un Satan caché parmi les joueurs.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Secret Satan">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Secret Satan : pacte infernal. Fond rouge sang presque noir, braises, sceau de cire doré.
+   Titres Grenze Gotisch, texte Inter. Parchemin crème pour les pactes et les gages. */
+:root{color-scheme:dark;--bg:#12070A;--deep:#0B0406;--ink:#F5E9E4;--mute:#BFA6A9;--card:#1E0D12;--card2:#2A1218;--line:#3A1A22;--red:#B3162B;--ember:#E0313F;--gold:#E8B04A;--parch:#F7EEE6;--parchink:#2A1218;--parchmute:#6B4E52}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.gothic{font-family:"Grenze Gotisch",Georgia,serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:8px 18px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font-weight:700}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.p{background:var(--red);border-color:var(--red);color:#fff}.btn.g{background:var(--gold);border-color:var(--gold);color:#2A1A00}.btn.s{min-height:38px;padding:6px 14px;font-size:14px;border-radius:19px}
+.btn[data-armed="1"]{background:var(--ember);border-color:var(--ember);color:#fff}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select,textarea{width:100%;min-height:46px;font-size:16px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+label{display:block;font-weight:600;font-size:13px;color:var(--mute);margin:10px 0 4px}
+a{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{padding:calc(20px + env(safe-area-inset-top)) max(5vw,20px) 6px}
+.top .in{max-width:640px;margin:0 auto;display:flex;gap:14px;align-items:center}
+.top h1{font-size:clamp(30px,8vw,40px);color:var(--ink)}.top p{margin:6px 0 0;color:var(--mute);font-size:14px}
+.top svg{flex:none;width:clamp(58px,15vw,80px);height:auto}
+.top .who{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:6px;font-size:13px;color:var(--mute)}
+.top .who button{background:none;border:0;color:var(--gold);text-decoration:underline;cursor:pointer;padding:4px 0;font-size:13px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#170A0E;border-top:1px solid var(--line);padding:6px 6px calc(10px + env(safe-area-inset-bottom))}
+.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tab{min-height:54px;border:0;background:transparent;color:var(--mute);font-weight:600;font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;border-radius:12px}
+.tab svg{width:22px;height:22px}
+.tab[aria-selected=true]{color:var(--ink)}.tab[aria-selected=true] svg{stroke:var(--ember)}
+.tab .dot{position:absolute;top:6px;right:28%;width:9px;height:9px;border-radius:50%;background:var(--gold)}
+
+main{max-width:640px;margin:0 auto;padding:12px 16px 110px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:12px}
+.card h2{font-size:clamp(24px,6vw,30px);margin-bottom:8px}.card h3{font-size:22px;margin-bottom:6px}
+.card.parch{background:var(--parch);color:var(--parchink);border:0;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.parch h2,.parch h3{color:#A3122A}.parch label,.parch .sub{color:var(--parchmute)}
+.parch input,.parch select,.parch textarea{background:#fff;color:var(--parchink);border-color:#D9C3C0}
+.parch .list li{border-color:#E2D2CE}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.list{list-style:none;margin:0;padding:0}
+.list li{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.list li:first-child{border-top:0}
+.list.one li{grid-template-columns:minmax(0,1fr)}
+.nm{font-weight:700;font-size:16px}.sub{color:var(--mute);font-size:13px}
+p{margin:6px 0}
+.note{background:rgba(232,176,74,.12);border:1px solid rgba(232,176,74,.35);border-radius:14px;padding:12px 14px;font-size:14px;margin:10px 0}
+.warn{background:rgba(224,49,63,.14);border:1px solid rgba(224,49,63,.4);border-radius:14px;padding:12px 14px;font-size:14px;margin:10px 0}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.chip.ok{background:var(--gold);color:#2A1A00}.chip.no{background:var(--line);color:var(--ink)}.chip.x{background:var(--red);color:#fff}.chip.w{background:var(--line);color:var(--ink)}
+.chk{display:flex;gap:10px;align-items:center;font-weight:600;color:var(--ink);font-size:15px;margin:12px 0 0}
+.chk input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--ember)}
+.reveal{font-family:"Grenze Gotisch",Georgia,serif;font-size:24px;padding:12px 14px;background:var(--bg);border-radius:12px;border:1.5px dashed var(--ember);margin-top:10px}
+.big{font-family:"Grenze Gotisch",Georgia,serif;font-weight:700;font-size:clamp(48px,15vw,68px);line-height:1;color:var(--ember);overflow-wrap:anywhere}
+.verdict{text-align:center;background:radial-gradient(circle at 50% 30%,#4A0F1A 0%,var(--card) 70%)}
+.steps{display:flex;gap:6px;margin:4px 0 14px}.steps i{flex:1;height:5px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--red)}
+.pins{letter-spacing:.5em;text-align:center;font-size:24px}
+.players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.players .btn{text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:60px;background:var(--card)}
+.players .btn small{font-weight:500;color:var(--mute);font-size:12px}
+.reg li{display:block}.reg li .sub{margin-top:2px}
+
+.env{position:relative;width:min(78vw,300px);aspect-ratio:300/216;margin:18px auto 14px}
+.env .back{position:absolute;left:0;right:0;bottom:0;height:70%;background:var(--card2);border-radius:14px}
+.env .letter{position:absolute;left:7%;right:7%;top:20%;height:72%;background:var(--parch);color:var(--parchink);border-radius:10px;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:top .7s cubic-bezier(.2,.8,.2,1) .25s;z-index:1}
+.env .front{position:absolute;left:0;right:0;bottom:0;height:43%;background:var(--line);border-radius:0 0 14px 14px;clip-path:polygon(0 0,50% 60%,100% 0,100% 100%,0 100%);z-index:2}
+.env .flap{position:absolute;left:0;right:0;top:30%;height:40%;z-index:3}
+.env .flap::before{content:"";position:absolute;inset:0;background:#4A2028;clip-path:polygon(0 0,100% 0,50% 100%)}
+.env .seal{position:absolute;left:50%;bottom:-23px;width:46px;height:46px;margin-left:-23px;border-radius:50%;background:var(--gold);border:3px solid #B9802A;transition:opacity .2s}
+.env.open .flap{display:none}.env.open .letter{top:0}
+.letter small{color:var(--parchmute);font-weight:600;font-size:13px}.letter b{font-family:"Grenze Gotisch",Georgia,serif;font-weight:700;font-size:clamp(34px,10vw,46px);line-height:1;color:#A3122A;overflow-wrap:anywhere}
+
+#fb{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+#fb .card{max-width:520px;width:100%}#fb textarea{min-height:120px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:700;z-index:30;max-width:90vw;text-align:center}
+.foot{color:var(--mute);font-size:12px;text-align:center;margin:-90px 16px 110px}
+</style>
+</head>
+<body>
+<div id="app"><main><p class="sub">Chargement…</p></main></div>
+<div id="fb" hidden><div class="card"><h3>Copiez ce texte</h3><p class="sub">La copie automatique a échoué : touchez longuement le texte pour le copier.</p><textarea id="fbt" readonly></textarea><div class="row" style="margin-top:10px"><button class="btn" data-act="fbclose">Fermer</button></div></div></div>
+<div class="toast" id="toast" hidden></div>
+<noscript><p style="padding:20px">Activez JavaScript pour utiliser l'appli.</p></noscript>
+<script type="module" src="app.js"></script>
+<script>
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+</script>
+</body>
+</html>
