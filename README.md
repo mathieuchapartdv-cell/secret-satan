@@ -24,6 +24,8 @@ Elle fonctionne sur Android et iPhone, sans compte : chaque joueur choisit son p
   - Satan démasqué et coupable : il choisit un gage, ou deux s'il a fait son coup d'éclat. Ses damnés en choisissent un chacun.
   - Satan pas trouvé : Satan et ses damnés gagnent, et ceux dont le pacte a été refusé choisissent un gage chacun.
 
+- **Langues** : français et italien. Le sélecteur FR / IT est en haut de chaque écran, et le choix est mémorisé sur chaque téléphone. Les traductions sont dans `i18n.js`.
+
 ## Essayer tout de suite (mode démo)
 
 Sans configuration, l'appli tourne en mode démo : tout reste sur un seul appareil.
@@ -111,6 +113,7 @@ Une fois l'appli en ligne, https://www.pwabuilder.com peut générer un APK Andr
 | --- | --- |
 | `index.html` | Page et styles |
 | `app.js` | Toute la logique : tirage, pactes, interversions, coup d'éclat, Procès, synchronisation |
+| `i18n.js` | Traductions de l'interface (français → italien) |
 | `config.js` | Configuration Firebase, à remplir |
 | `firestore.rules` | Règles de sécurité à coller dans Firebase |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Ce qui rend l'appli installable |

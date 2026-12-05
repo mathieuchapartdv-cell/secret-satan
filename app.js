@@ -1,4 +1,5 @@
 import { firebaseConfig } from "./config.js";
+import { T, translate, getLang, setLang, locale } from "./i18n.js";
 
 /* ============ Outils ============ */
 const $ = s => document.querySelector(s);
@@ -12,12 +13,14 @@ const store = s => ({
   del(k) { try { s.removeItem(k); } catch (e) {} }
 });
 const ls = store(window.localStorage), ss = store(window.sessionStorage);
-const fmtDate = t => new Date(t).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const fmtLong = t => new Date(t).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-const fmtHour = t => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const fmtDate = t => new Date(t).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const fmtLong = t => new Date(t).toLocaleString(locale(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const fmtHour = t => new Date(t).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 const toLocalInput = t => { const d = new Date(t), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 const DEFAULT_DEADLINE = "2026-12-13T23:59";
-const DEFAULT_GAGES = ["Faire la vaisselle de la soirée", "Chanter un chant de Noël debout sur une chaise", "Servir l'apéritif à tout le monde", "Porter un bonnet de Père Noël toute la soirée"];
+const GAGES_FR = ["Faire la vaisselle de la soirée", "Chanter un chant de Noël debout sur une chaise", "Servir l'apéritif à tout le monde", "Porter un bonnet de Père Noël toute la soirée"];
+const GAGES_IT = ["Lavare i piatti della serata", "Cantare una canzone di Natale in piedi su una sedia", "Servire l'aperitivo a tutti", "Indossare un cappello da Babbo Natale per tutta la serata"];
+const defaultGages = () => (getLang() === "it" ? GAGES_IT : GAGES_FR);
 const WAIT_MS = 3600000;
 
 /* Brouillage léger des rôles secrets (anti-curieux, pas anti-pirate) */
@@ -152,6 +155,7 @@ const phaseLabel = () => ({ market: "Pactes ouverts", drawn: canSwap() ? "Satan 
 async function boot() {
   try { B = firebaseConfig ? await fireBackend(firebaseConfig) : demoBackend(); }
   catch (e) { B = demoBackend(); toast("Firebase injoignable : mode démo."); }
+  translate($("#fb")); translate(document.querySelector("noscript"));
   addEventListener("hashchange", route);
   setInterval(() => { const a = document.activeElement; if (G && me && !(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) render(); }, 30000);
   route();
@@ -183,7 +187,7 @@ function restoreForm(root, k) {
   const bt = root.querySelector("#bt"); if (bt && root.querySelector("#bgw")) root.querySelector("#bgw").hidden = bt.value === "spy";
   coupFields(root);
   if (prefill && root.querySelector("#bt")) { const bt = root.querySelector("#bt"), bg = root.querySelector("#bg"); if ([...bt.options].some(o => o.value === "force")) { bt.value = "force"; root.querySelector("#bgw").hidden = false; if (bg) bg.value = prefill; } prefill = null; }
-  const bl = root.querySelector("#bgl"), btt = root.querySelector("#bt"); if (bl && btt) bl.textContent = btt.value === "ban" ? "Le joueur à éviter" : "Le joueur à qui je veux offrir";
+  const bl = root.querySelector("#bgl"), btt = root.querySelector("#bt"); if (bl && btt) bl.textContent = T(btt.value === "ban" ? "Le joueur à éviter" : "Le joueur à qui je veux offrir");
 }
 const opt = (v, l, sel) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${esc(l)}</option>`;
 const msgHtml = k => msg[k] ? `<p class="${msg[k].ok ? "note" : "warn"}">${esc(msg[k].t)}</p>` : "";
@@ -191,7 +195,8 @@ const msgHtml = k => msg[k] ? `<p class="${msg[k].ok ? "note" : "warn"}">${esc(m
 function header() {
   const g = G && G.game;
   return `<header class="top"><div class="in"><div style="flex:1">
-    <h1>${esc(g ? g.name : "Secret Satan")}</h1>
+    <div class="lang" data-noi18n role="group" aria-label="Langue / Lingua"><button data-act="lang" data-l="fr" aria-pressed="${getLang() === "fr"}">FR</button><button data-act="lang" data-l="it" aria-pressed="${getLang() === "it"}">IT</button></div>
+    <h1 data-noi18n>${esc(g ? g.name : "Secret Satan")}</h1>
     <p>${g ? `<span class="chip w">${esc(phaseLabel())}</span>` : "Tirage au sort, Satan caché parmi vous et pactes secrets."}</p>
     ${g && me ? `<div class="who">Joueur : <b style="color:#fff">${esc(nm(me))}</b><button data-act="logout">Changer de joueur</button><button data-act="home">Mes parties</button></div>` : gid ? `<div class="who"><button data-act="home">Mes parties</button></div>` : ""}</div>
     <svg viewBox="0 0 96 96" aria-hidden="true"><path d="M22 34 14 8l22 18z M74 34l8-26-22 18z" fill="#B3162B"/><circle cx="48" cy="54" r="34" fill="#1E0D12" stroke="#3A1A22" stroke-width="2"/><circle cx="48" cy="54" r="22" fill="#E8B04A"/><circle cx="48" cy="54" r="15" fill="none" stroke="#B9802A" stroke-width="2"/><path d="M41 50l2 6M55 50l-2 6M40 58h16" stroke="#5A3A0A" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
@@ -217,7 +222,8 @@ function render() {
   else if (!me) body = header() + `<main>${loginView()}</main>`;
   else body = header() + `<main>${({ me: meView, m: marketView, j: trialView, o: satanView }[tab] || meView)()}</main>` + tabs();
   body += `<p class="foot">${B && B.demo ? "Mode démo : les données restent sur cet appareil. Configurez Firebase pour jouer à plusieurs." : "Synchronisé en direct entre les téléphones."}</p>`;
-  app.innerHTML = body; restoreForm(app, k);
+  app.innerHTML = body; restoreForm(app, k); translate(app);
+  document.title = G && G.game ? G.game.name : "Secret Satan";
 }
 
 /* ---------- Accueil ---------- */
@@ -229,14 +235,14 @@ function homeView() {
   <div class="card"><h2>Créer une partie</h2>
     ${homeMode !== "create" ? `<p class="sub">Celui qui crée la partie devient Satan. Personne ne le saura.</p><button class="btn" data-act="hmode">Créer une nouvelle partie</button>` : `
     <form id="createf">
-      <div class="grid"><div><label for="cn">Nom de la soirée</label><input id="cn" value="Secret Satan entre amis" maxlength="60" required></div>
+      <div class="grid"><div><label for="cn">Nom de la soirée</label><input id="cn" value="${getLang() === "it" ? "Secret Satan tra amici" : "Secret Satan entre amis"}" maxlength="60" required></div>
       <div><label for="cb">Budget par cadeau</label><input id="cb" value="20 €" maxlength="20"></div>
       <div><label for="cd">Date de l'échange</label><input id="cd" placeholder="ex. samedi 20 décembre" maxlength="40"></div>
       <div><label for="csu">Fin des interversions de Satan</label><input id="csu" type="datetime-local" value="${DEFAULT_DEADLINE}" required></div>
       <div><label for="cme">Votre prénom</label><input id="cme" maxlength="40" required autocomplete="given-name"></div></div>
       <label for="co">Les autres joueurs (un prénom par ligne)</label><textarea id="co" placeholder="Julie&#10;Thomas&#10;Inès"></textarea>
       <label for="cp">Mot de passe de Satan (à ne dire à personne)</label><input id="cp" type="password" minlength="4" maxlength="60" required autocomplete="new-password">
-      <label for="cgl">Liste des gages (un par ligne)</label><textarea id="cgl">${esc(DEFAULT_GAGES.join("\n"))}</textarea>
+      <label for="cgl">Liste des gages (un par ligne)</label><textarea id="cgl" data-noi18n>${esc(defaultGages().join("\n"))}</textarea>
       <label class="chk"><input type="checkbox" id="cm" checked> Éviter les échanges réciproques (A offre à B et B offre à A)</label>
       ${msgHtml("create")}<div class="row" style="margin-top:14px"><button class="btn p">Créer la partie</button><button type="button" class="btn" data-act="hmode">Annuler</button></div>
     </form>`}</div>
@@ -402,7 +408,7 @@ function coupFields(root) {
   const b = root.querySelector("#cbw"), bl = root.querySelector("#cbl"), pw = root.querySelector("#cpw"), ew = root.querySelector("#cew");
   b.hidden = t.value === "gift";
   if (pw) pw.hidden = t.value === "erase"; if (ew) ew.hidden = t.value !== "erase";
-  if (bl) bl.textContent = t.value === "wait" ? "Deuxième personne (facultatif)" : "Deuxième personne";
+  if (bl) bl.textContent = T(t.value === "wait" ? "Deuxième personne (facultatif)" : "Deuxième personne");
 }
 function satanView() {
   if (!satan) return `<div class="card"><h2>Espace de Satan</h2><p class="sub">Tout le monde voit cet onglet. Seul Satan connaît le mot de passe.</p>
@@ -451,7 +457,7 @@ function satanView() {
 }
 
 /* ============ Actions ============ */
-function toast(t) { const e = $("#toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 2600); }
+function toast(t) { const e = $("#toast"); e.textContent = T(t); e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 2600); }
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); toast("Copié"); }
   catch (e) { $("#fbt").value = text; $("#fb").hidden = false; $("#fbt").select(); }
@@ -462,7 +468,7 @@ async function share(title, text, url) {
 }
 function arm(b) {
   if (b.dataset.armed === "1") return true;
-  b.dataset.armed = "1"; b.dataset.label = b.textContent; b.textContent = "Confirmer ?";
+  b.dataset.armed = "1"; b.dataset.label = b.textContent; b.textContent = T("Confirmer ?");
   setTimeout(() => { if (b.isConnected && b.dataset.armed === "1") { b.dataset.armed = ""; b.textContent = b.dataset.label; } }, 3500);
   return false;
 }
@@ -515,8 +521,11 @@ const A = {
   unpick: () => { pick = null; msg = {}; render(); },
   open: () => { opened = true; render(); },
   close: () => { opened = false; render(); },
-  invite: () => share(G.game.name, `Rejoins le Secret Satan « ${G.game.name} » :`, inviteUrl()),
-  rules: () => share(G.game.name, `${G.game.name} : Satan est parmi nous !\n\nUn joueur a été tiré au sort pour être Satan, et personne ne sait qui. Jusqu'au tirage, vends-lui ton âme dans l'appli pour choisir à qui tu offres, éviter quelqu'un ou savoir qui t'offre. Il accepte ou refuse le pacte en secret.\n\nAu tirage, un Exorciste est désigné en secret. Jusqu'au ${fmtLong(deadline())}, Satan peut intervertir les tirages (les joueurs touchés sont prévenus) et épier n'importe qui. Le jour J, il a droit à un coup d'éclat.\n\nAprès les cadeaux, Procès en 4 étapes : l'Exorciste accuse, on délibère, on lit le registre, puis le groupe accuse. Satan démasqué et coupable : lui et ses damnés ont un gage (deux pour Satan s'il a fait son coup d'éclat). Pas trouvé : Satan et ses damnés gagnent, et ceux dont le pacte a été refusé ont un gage.\n\nBudget : ${G.game.budget || "libre"}${G.game.date ? "\nÉchange : " + G.game.date : ""}`, inviteUrl()),
+  lang: b => { if (b.dataset.l !== getLang()) { setLang(b.dataset.l); location.reload(); } },
+  invite: () => share(G.game.name, getLang() === "it" ? `Unisciti al Secret Satan «${G.game.name}»:` : `Rejoins le Secret Satan « ${G.game.name} » :`, inviteUrl()),
+  rules: () => share(G.game.name, getLang() === "it"
+    ? `${G.game.name}: Satana è tra noi!\n\nUn giocatore è stato sorteggiato per essere Satana, e nessuno sa chi è. Fino all'estrazione, vendigli l'anima nell'app per scegliere a chi fai il regalo, evitare qualcuno o sapere chi ti fa il regalo. Accetta o rifiuta il patto in segreto. Se due dannati vogliono lo stesso favore, è guerra: vince il miglior offerente.\n\nAll'estrazione viene scelto in segreto un Esorcista. Fino a ${fmtLong(deadline())}, Satana può scambiare le estrazioni (i giocatori coinvolti vengono avvisati) e spiare chiunque. Il giorno X ha diritto a un colpo di scena.\n\nDopo i regali, Processo in 4 fasi: l'Esorcista accusa, si delibera, si legge il registro, poi il gruppo accusa. Satana smascherato e colpevole: lui e i suoi dannati hanno una penitenza (due per Satana se ha fatto il suo colpo di scena). Non trovato: Satana e i suoi dannati vincono, e chi ha avuto il patto rifiutato ha una penitenza.\n\nBudget: ${G.game.budget || "libero"}${G.game.date ? "\nScambio: " + G.game.date : ""}`
+    : `${G.game.name} : Satan est parmi nous !\n\nUn joueur a été tiré au sort pour être Satan, et personne ne sait qui. Jusqu'au tirage, vends-lui ton âme dans l'appli pour choisir à qui tu offres, éviter quelqu'un ou savoir qui t'offre. Il accepte ou refuse le pacte en secret. Si deux damnés convoitent la même faveur, c'est la guerre : le plus offrant l'emporte.\n\nAu tirage, un Exorciste est désigné en secret. Jusqu'au ${fmtLong(deadline())}, Satan peut intervertir les tirages (les joueurs touchés sont prévenus) et épier n'importe qui. Le jour J, il a droit à un coup d'éclat.\n\nAprès les cadeaux, Procès en 4 étapes : l'Exorciste accuse, on délibère, on lit le registre, puis le groupe accuse. Satan démasqué et coupable : lui et ses damnés ont un gage (deux pour Satan s'il a fait son coup d'éclat). Pas trouvé : Satan et ses damnés gagnent, et ceux dont le pacte a été refusé ont un gage.\n\nBudget : ${G.game.budget || "libre"}${G.game.date ? "\nÉchange : " + G.game.date : ""}`, inviteUrl()),
   orgout: () => { satan = false; ss.del("ss-org-" + gid); tab = "me"; render(); },
   bset: b => run(async () => {
     const x = G.bribes[b.dataset.id]; if (!x) return;
@@ -569,7 +578,7 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("change", e => {
   const t = e.target, k = t.dataset.ch; if (!k) return;
-  if (k === "bt") { const w = $("#bgw"), l = $("#bgl"); if (w) w.hidden = t.value === "spy"; if (l) l.textContent = t.value === "ban" ? "Le joueur à éviter" : "Le joueur à qui je veux offrir"; }
+  if (k === "bt") { const w = $("#bgw"), l = $("#bgl"); if (w) w.hidden = t.value === "spy"; if (l) l.textContent = T(t.value === "ban" ? "Le joueur à éviter" : "Le joueur à qui je veux offrir"); }
   if (k === "ct") coupFields(document);
   if (k === "er" && t.checked && document.querySelectorAll('input[name="er"]:checked').length > 5) { t.checked = false; toast("5 lignes au maximum"); }
   if (k === "ex") run(() => B.setPlayer(gid, me, { ex: t.value || null }));
