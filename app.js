@@ -131,7 +131,7 @@ function solve(ids, ban, force, noMutual) {
 /* ============ État ============ */
 const T0 = { step: 1, ir: false, ia: null, iok: null, v: null, fa: null, fok: null, rv: false };
 let B = null, G = null, gid = null, me = null, satan = false, tab = "me", unsub = null;
-let opened = false, lastSpy = "", loadErr = "", pick = null, msg = {}, skipKeep = false, homeMode = "join";
+let opened = false, roleOpen = false, lastSpy = "", loadErr = "", pick = null, msg = {}, skipKeep = false, homeMode = "join";
 
 const P = () => Object.values(G.players).sort((a, b) => a.name.localeCompare(b.name, "fr"));
 const nm = id => (G.players[id] || {}).name || "?";
@@ -147,6 +147,8 @@ const gages = () => (G.game.gages && G.game.gages.length ? G.game.gages : [G.gam
 const deadline = () => G.game.swapUntil || 0;
 const canSwap = () => phase() === "drawn" && Date.now() <= deadline();
 const isJourJ = () => phase() === "drawn" && Date.now() > deadline();
+const revealAt = () => G.game.revealAt || 0;
+const revealed = () => phase() === "trial" || phase() === "done" || (!!revealAt() && Date.now() >= revealAt());
 const coup = () => G.game.coup || null;
 const inviteUrl = () => location.origin + location.pathname + "#g=" + gid;
 const phaseLabel = () => ({ market: "Pactes ouverts", drawn: canSwap() ? "Satan peut intervertir" : "Jour J", trial: "Procès en cours", done: "Partie terminée" }[phase()] || "");
@@ -163,7 +165,7 @@ async function boot() {
 function route() {
   const m = location.hash.match(/g=([\w-]+)/), g = m ? m[1] : null;
   if (g !== gid) {
-    if (unsub) unsub(); unsub = null; G = null; gid = g; pick = null; opened = false; lastSpy = ""; loadErr = ""; msg = {}; tab = "me";
+    if (unsub) unsub(); unsub = null; G = null; gid = g; pick = null; opened = false; roleOpen = false; lastSpy = ""; loadErr = ""; msg = {}; tab = "me";
     me = g ? ls.get("ss-me-" + g) : null; satan = g ? ss.get("ss-org-" + g, false) : false;
     if (g) unsub = B.watch(g, s => {
       G = s; loadErr = "";
@@ -233,7 +235,7 @@ function homeView() {
   <div class="card"><h2>Rejoindre une partie</h2><p class="sub">Collez le lien ou le code reçu.</p>
     <form id="joinf" class="row"><input id="jcode" placeholder="Lien ou code de la partie" style="flex:1 1 200px" autocomplete="off"><button class="btn p">Rejoindre</button></form>${msgHtml("join")}</div>
   <div class="card"><h2>Créer une partie</h2>
-    ${homeMode !== "create" ? `<p class="sub">Celui qui crée la partie devient Satan. Personne ne le saura.</p><button class="btn" data-act="hmode">Créer une nouvelle partie</button>` : `
+    ${homeMode !== "create" ? `<p class="sub">Satan sera désigné en secret parmi les joueurs. Personne ne saura qui c'est.</p><button class="btn" data-act="hmode">Créer une nouvelle partie</button>` : `
     <form id="createf">
       <div class="grid"><div><label for="cn">Nom de la soirée</label><input id="cn" value="${getLang() === "it" ? "Secret Satan tra amici" : "Secret Satan entre amis"}" maxlength="60" required></div>
       <div><label for="cb">Budget par cadeau</label><input id="cb" value="20 €" maxlength="20"></div>
@@ -241,7 +243,7 @@ function homeView() {
       <div><label for="csu">Fin des interversions de Satan</label><input id="csu" type="datetime-local" value="${DEFAULT_DEADLINE}" required></div>
       <div><label for="cme">Votre prénom</label><input id="cme" maxlength="40" required autocomplete="given-name"></div></div>
       <label for="co">Les autres joueurs (un prénom par ligne)</label><textarea id="co" placeholder="Julie&#10;Thomas&#10;Inès"></textarea>
-      <label for="cp">Mot de passe de Satan (à ne dire à personne)</label><input id="cp" type="password" minlength="4" maxlength="60" required autocomplete="new-password">
+      <label for="cp">Mot de passe de l'espace Satan (à ne donner qu'à Satan)</label><input id="cp" type="password" minlength="4" maxlength="60" required autocomplete="new-password">
       <label for="cgl">Liste des gages (un par ligne)</label><textarea id="cgl" data-noi18n>${esc(defaultGages().join("\n"))}</textarea>
       <label class="chk"><input type="checkbox" id="cm" checked> Éviter les échanges réciproques (A offre à B et B offre à A)</label>
       ${msgHtml("create")}<div class="row" style="margin-top:14px"><button class="btn p">Créer la partie</button><button type="button" class="btn" data-act="hmode">Annuler</button></div>
@@ -288,12 +290,20 @@ function meView() {
       : c.type === "wait" ? `<p><b>C'est toi.</b> ${Date.now() < c.t + WAIT_MS ? `Tu ne pourras ouvrir ton cadeau qu'à <b>${fmtHour(c.t + WAIT_MS)}</b>.` : "L'heure est passée : tu peux ouvrir ton cadeau."}</p>` : "";
     coupCard = `<div class="card" style="background:var(--red);color:#fff;border:0"><h2>Coup d'éclat de Satan !</h2><p>${coupText(c)}</p>${extra}</div>`;
   }
-  return `${coupCard}${swapped.map(e => `<div class="warn"><b>Satan a modifié ton tirage${e.coup ? " (coup d'éclat)" : ""}.</b> Rouvre ton enveloppe : tu n'offres plus à la même personne. <span class="sub">${fmtDate(e.t)}</span></div>`).join("")}
+  const rv = revealed(), when = revealAt();
+  const roleCard = drawn ? `<div class="card"><h3>Mon rôle secret</h3>${!roleOpen ? `<p class="sub">Regarde-le à l'abri des regards.</p><button class="btn s" data-act="role">Voir mon rôle</button>`
+    : exo ? `<div class="card" style="background:var(--gold);color:#2a1d00;border:0;margin:8px 0"><h3>Mission secrète : tu es l'Exorciste</h3><p>Personne ne le sait, pas même Satan. Enquête discrètement : qui est Satan ? Au Procès, tu accuseras en premier. Si tu le trouves, il est démasqué devant tout le monde.</p></div><button class="btn s" data-act="role">Cacher</button>`
+    : `<p>Tu n'as pas de rôle secret. Ouvre l'œil quand même : Satan est parmi vous.</p><button class="btn s" data-act="role">Cacher</button>`}</div>` : "";
+  return `${coupCard}${swapped.map(e => `<div class="warn"><b>Satan a modifié ton tirage${e.coup ? " (coup d'éclat)" : ""}.</b> ${rv ? "Rouvre ton enveloppe : tu n'offres plus à la même personne." : "Ton tirage a changé avant l'ouverture des enveloppes."} <span class="sub">${fmtDate(e.t)}</span></div>`).join("")}
   ${spied.map(s => `<div class="warn"><b>Satan vous a épié.</b> Il sait à qui vous offrez votre cadeau. <span class="sub">${fmtDate(s.t)}</span></div>`).join("")}
   ${!drawn ? `<div class="card"><h2>Le tirage n'a pas encore eu lieu</h2>
       <p>${joined} joueur${joined > 1 ? "s" : ""} inscrit${joined > 1 ? "s" : ""} sur ${P().length}. En attendant, tu peux vendre ton âme à Satan dans l'onglet Pactes.</p>
       <label for="exs">Je ne veux pas offrir à (une seule personne)</label>
       <select id="exs" data-ch="ex" data-live="1">${opt("", "Personne, tout le monde me va", p.ex || "")}${P().filter(x => x.id !== me).map(x => opt(x.id, x.name, p.ex)).join("")}</select></div>`
+    : mine && !rv ? `<div class="card" style="text-align:center"><h2>Ton Secret Satan</h2><p class="sub">Les enveloppes sont encore scellées.</p>
+      <div class="env"><div class="back"></div><div class="letter"></div><div class="front"></div><div class="flap"><span class="seal"></span></div></div>
+      <p>${when ? `Satan ouvrira les enveloppes le <b>${fmtLong(when)}</b>.` : "Satan n'a pas encore décidé quand ouvrir les enveloppes."}</p>
+      <p class="sub" style="margin-top:10px">Budget : ${esc(G.game.budget || "libre")}${G.game.date ? " · Échange : " + esc(G.game.date) : ""}</p></div>`
     : mine ? `<div class="card" style="text-align:center"><h2>Ton Secret Satan</h2><p class="sub">Ouvre l'enveloppe à l'abri des regards.</p>
       <div class="env${opened ? " open" : ""}"><div class="back"></div><div class="letter">${opened ? `<small>Tu offres un cadeau à</small><b>${esc(nm(mine.r))}</b>` : ""}</div><div class="front"></div><div class="flap"><span class="seal"></span></div></div>
       ${opened ? `<button class="btn s" data-act="close">Refermer</button>` : `<button class="btn p" data-act="open">Ouvrir mon enveloppe</button>`}
@@ -301,7 +311,7 @@ function meView() {
       ${canSwap() ? `<p class="sub">Attention : jusqu'au ${fmtLong(deadline())}, Satan peut encore intervertir les tirages.</p>` : ""}</div>`
     : `<div class="card"><h2>Pas de tirage pour toi</h2><p>Tu as été ajouté après le tirage. Préviens Satan… ou n'importe qui, puisque personne ne sait qui c'est.</p></div>`}
   ${spyPaid && giver && opened ? `<div class="note"><b>Ton pacte a payé :</b> c'est ${esc(nm(giver))} qui t'offre un cadeau.</div>` : spyPaid && giver ? `<div class="note">Ton pacte a payé. Ouvre ton enveloppe pour savoir qui t'offre un cadeau.</div>` : ""}
-  ${exo && opened ? `<div class="card" style="background:var(--gold);color:#2a1d00;border:0"><h3>Mission secrète : tu es l'Exorciste</h3><p>Personne ne le sait, pas même Satan. Enquête discrètement : qui est Satan ? Au Procès, tu accuseras en premier. Si tu le trouves, il est démasqué devant tout le monde.</p></div>` : ""}
+  ${roleCard}
   <div class="card"><h3>Inviter les autres</h3><p class="sub">N'importe qui peut envoyer le lien : ça ne trahit personne.</p><button class="btn s" data-act="invite">Partager le lien de la partie</button></div>`;
 }
 
@@ -428,6 +438,11 @@ function satanView() {
   ${ph === "market" || ph === "drawn" ? `<div class="card"><h2>Pactes en attente (${pend.length})</h2>${pend.length ? `<ul class="list">${pend.map(b => `<li><div><b>${esc(nm(b.from))}</b> veut ${goal(b)}<div class="sub">offrande : ${esc(b.offer)} · ${fmtDate(b.t)}</div>${rivals(b).length ? `<p class="sub" style="color:var(--gold);margin:4px 0 0">Guerre avec ${rivals(b).map(r => esc(nm(r.from)) + " (" + esc(r.offer) + ")").join(", ")}. Accepter celui-ci fait perdre les autres.</p>` : ""}</div>
       <div class="row"><button class="btn s g" data-act="bset" data-id="${b.id}" data-st="accepted">Accepter</button><button class="btn s" data-act="bset" data-id="${b.id}" data-st="refused">Refuser</button></div></li>`).join("")}</ul>` : `<p class="sub">Rien pour l'instant.</p>`}
       <p class="sub">Pour brouiller les pistes, tu peux aussi signer un pacte toi-même dans l'onglet Pactes : le registre t'affichera comme un joueur.</p></div>` : ""}
+  ${ph === "drawn" ? `<div class="card"><h2>Ouverture des enveloppes</h2>
+      <p>${revealed() ? `Enveloppes ouvertes depuis le <b>${fmtLong(revealAt())}</b>.` : revealAt() ? `Ouverture programmée le <b>${fmtLong(revealAt())}</b>.` : "Enveloppes scellées : aucune date choisie."}</p>
+      <p class="sub">C'est toi qui décides quand chacun découvre son Secret Satan. Les interversions restent possibles jusqu'au ${fmtLong(deadline())}, même après l'ouverture.</p>
+      ${revealed() ? "" : `<label for="rvd">Date d'ouverture</label><input id="rvd" type="datetime-local" value="${esc(toLocalInput(revealAt() || deadline()))}">
+      ${msgHtml("reveal")}<div class="row" style="margin-top:12px"><button class="btn g" data-act="revealset">Programmer</button><button class="btn" data-act="revealnow" data-confirm>Ouvrir maintenant</button>${revealAt() ? `<button class="btn" data-act="revealcancel">Annuler la date</button>` : ""}</div>`}</div>` : ""}
   ${ph === "drawn" && canSwap() ? `<div class="card"><h2>Intervertir deux Secret Satan</h2><p class="sub">Les deux joueurs échangent la personne à qui ils offrent. Ils sont prévenus (« Satan a modifié ton tirage ») et l'interversion est notée au registre.</p>
       <div class="grid"><div><label for="swa">Premier joueur</label>${pSel("swa")}</div><div><label for="swb">Second joueur</label>${pSel("swb")}</div></div>
       ${msgHtml("swap")}<button class="btn g" style="margin-top:12px" data-act="swap" data-confirm>Intervertir</button></div>` : ""}
@@ -505,7 +520,7 @@ function doDraw() {
     if (res) {
       const o = satanId(), cands = ids.filter(i => i !== o), exo = cands[rnd(cands.length)];
       const bp = {}; bribes().filter(b => b.status === "accepted" && b.type !== "spy").forEach(b => { bp[b.id] = { applied: !dropped.includes(b.id) && ids.includes(b.target) }; });
-      return { res, bp, gp: { phase: "drawn", i: ob(exo, G.game.k), drawnAt: Date.now(), relaxed, dropped: Object.values(bp).filter(x => !x.applied).length, coup: null } };
+      return { res, bp, gp: { phase: "drawn", i: ob(exo, G.game.k), drawnAt: Date.now(), relaxed, dropped: Object.values(bp).filter(x => !x.applied).length, coup: null, revealAt: null } };
     }
     if (!active.length) return null;
     dropped.push(active.pop().id);
@@ -516,10 +531,18 @@ const A = {
   tab: b => { tab = b.dataset.t; msg = {}; render(); scrollTo({ top: 0 }); },
   home: () => { location.hash = ""; },
   hmode: () => { homeMode = homeMode === "create" ? "join" : "create"; msg = {}; render(); },
-  logout: () => { ls.del("ss-me-" + gid); ss.del("ss-org-" + gid); me = null; satan = false; pick = null; opened = false; tab = "me"; render(); },
+  logout: () => { ls.del("ss-me-" + gid); ss.del("ss-org-" + gid); me = null; satan = false; pick = null; opened = false; roleOpen = false; tab = "me"; render(); },
   pick: b => { pick = b.dataset.id; msg = {}; render(); const i = $("#pin1"); if (i) i.focus(); },
   unpick: () => { pick = null; msg = {}; render(); },
-  open: () => { opened = true; render(); },
+  open: () => { if (!revealed()) return; opened = true; render(); },
+  role: () => { roleOpen = !roleOpen; render(); },
+  revealset: () => run(async () => {
+    const t = new Date($("#rvd").value).getTime();
+    if (!t) { msg.reveal = { t: "Choisis une date d'ouverture." }; render(); return; }
+    await B.setGame(gid, { revealAt: t }); msg.reveal = { ok: 1, t: t <= Date.now() ? "Enveloppes ouvertes." : "Ouverture programmée." }; render();
+  }, "reveal"),
+  revealnow: () => run(async () => { await B.setGame(gid, { revealAt: Date.now() }); msg.orgtop = { ok: 1, t: "Enveloppes ouvertes. Chacun peut découvrir son Secret Satan." }; render(); }, "reveal"),
+  revealcancel: () => run(async () => { await B.setGame(gid, { revealAt: null }); msg.reveal = { ok: 1, t: "Date annulée : les enveloppes restent scellées." }; render(); }, "reveal"),
   close: () => { opened = false; render(); },
   lang: b => { if (b.dataset.l !== getLang()) { setLang(b.dataset.l); location.reload(); } },
   invite: () => share(G.game.name, getLang() === "it" ? `Unisciti al Secret Satan «${G.game.name}»:` : `Rejoins le Secret Satan « ${G.game.name} » :`, inviteUrl()),
@@ -533,8 +556,8 @@ const A = {
     await B.setBribe(gid, x.id, { status: b.dataset.st, rt: Date.now() });
   }),
   outbid: b => { prefill = b.dataset.t; render(); const o = $("#bo"); if (o) { o.focus(); o.scrollIntoView({ block: "center" }); } },
-  draw: () => run(async () => { const d = doDraw(); if (!d) { msg.orgtop = { t: "Impossible de trouver un tirage avec ces exclusions. Demandez à quelqu'un d'en changer." }; render(); return; } await B.draw(gid, d.res, d.bp, d.gp); msg.orgtop = { ok: 1, t: "Tirage effectué. Chacun peut ouvrir son enveloppe." }; lastSpy = ""; }),
-  undraw: () => run(async () => { await B.undraw(gid, bribes().map(b => b.id), { phase: "market", i: null, drawnAt: null, dropped: 0, relaxed: false, coup: null, trial: { ...T0 } }, P().map(p => p.id), events().map(e => e.id)); lastSpy = ""; opened = false; }),
+  draw: () => run(async () => { const d = doDraw(); if (!d) { msg.orgtop = { t: "Impossible de trouver un tirage avec ces exclusions. Demandez à quelqu'un d'en changer." }; render(); return; } await B.draw(gid, d.res, d.bp, d.gp); msg.orgtop = { ok: 1, t: "Tirage effectué. Les enveloppes restent scellées jusqu'à la date que tu choisiras." }; lastSpy = ""; }),
+  undraw: () => run(async () => { await B.undraw(gid, bribes().map(b => b.id), { phase: "market", i: null, drawnAt: null, dropped: 0, relaxed: false, coup: null, revealAt: null, trial: { ...T0 } }, P().map(p => p.id), events().map(e => e.id)); lastSpy = ""; opened = false; }),
   trialopen: () => run(() => B.setGame(gid, { phase: "trial", trial: { ...T0 } })),
   trialreset: () => run(() => B.setGame(gid, { phase: "trial", trial: { ...T0 } })),
   trialclose: () => run(() => B.setGame(gid, { phase: "drawn", trial: { ...T0 } })),

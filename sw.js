@@ -1,6 +1,6 @@
 // Service worker : permet l'installation et un démarrage rapide.
 // Réseau d'abord (pour recevoir les mises à jour), cache en secours.
-const CACHE = "secret-satan-v6";
+const CACHE = "secret-satan-v7";
 const FILES = ["./", "./index.html", "./app.js", "./i18n.js", "./config.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", e => {
