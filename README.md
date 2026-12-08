@@ -6,7 +6,7 @@ Elle fonctionne sur Android et iPhone, sans compte : chaque joueur choisit son p
 ## Ce que fait l'appli
 
 - **Tirage au sort** : chaque joueur peut exclure une seule personne, et une option évite les échanges réciproques.
-- **Satan anonyme** : Satan est désigné en secret parmi les joueurs, et l'appli n'affiche jamais son nom. Son espace est protégé par un mot de passe, dans un onglet visible par tous.
+- **Satan tiré au sort** : à la création de la partie, l'appli tire Satan au hasard parmi tous les joueurs, créateur compris. Le Satan tiré l'apprend dans « Mon rôle » et entre dans l'onglet Satan avec son propre code PIN. L'appli n'affiche jamais son nom.
 - **Les pactes** : jusqu'au tirage, les joueurs vendent leur âme à Satan, avec une offrande, pour choisir à qui ils offrent, éviter quelqu'un de plus ou savoir qui leur offre. Satan accepte ou refuse en secret. Seul le pacte « savoir qui m'offre » reste possible après le tirage.
 - **Bluff** : Satan est aussi un joueur. Il peut signer un pacte lui-même, et le registre l'affichera comme n'importe quel joueur.
 - **Ouverture des enveloppes** : après le tirage, les enveloppes restent scellées. Satan choisit la date et l'heure d'ouverture, ou les ouvre quand il veut.
@@ -88,13 +88,13 @@ Netlify marche aussi : glissez-déposez le dossier sur https://app.netlify.com/d
 
 ### Étape 4 : jouer
 
-1. Ouvrez l'appli et choisissez **Créer une partie**. Entrez votre prénom, les autres prénoms, le mot de passe de l'espace Satan, la liste des gages et la fin des interversions.
+1. Ouvrez l'appli et choisissez **Créer une partie**. Entrez votre prénom, les autres prénoms, la liste des gages et la fin des interversions. Satan est tiré au sort à ce moment-là.
 2. Connectez-vous avec votre prénom et créez votre code PIN, comme tout le monde.
 3. Envoyez le lien de la partie depuis l'onglet Moi, avec « Partager le lien ». Astuce : faites-le envoyer par quelqu'un d'autre.
 4. Chacun installe l'appli :
    - **Android (Chrome)** : menu ⋮ puis « Installer l'application ».
    - **iPhone (Safari)** : bouton Partager puis « Sur l'écran d'accueil ».
-5. Dans l'onglet **Satan**, avec votre mot de passe : traitez les pactes, lancez le tirage, choisissez la date d'ouverture des enveloppes, intervertissez, épiez, lancez votre coup d'éclat le jour J, puis ouvrez le Procès.
+5. Le joueur tiré au sort voit « Tu es Satan » dans « Mon rôle ». Dans l'onglet **Satan**, avec son code PIN, il traite les pactes, lance le tirage, choisit la date d'ouverture des enveloppes, intervertit, épie, lance son coup d'éclat le jour J, puis ouvre le Procès.
 
 ### Un vrai fichier APK (facultatif)
 
@@ -104,7 +104,7 @@ Une fois l'appli en ligne, https://www.pwabuilder.com peut générer un APK Andr
 
 - **Sécurité** : les rôles secrets sont brouillés, pas chiffrés. Un ami développeur qui fouille la base Firestore pourrait tricher.
 - **Code PIN oublié** : Satan peut le réinitialiser depuis son espace.
-- **Mot de passe de l'espace Satan** : il ne peut pas être récupéré. Notez-le.
+- **Code PIN de Satan oublié** : Satan est le seul à pouvoir réinitialiser les codes PIN. S'il oublie le sien, personne ne peut le lui rendre : qu'il le note bien.
 - **Heure limite** : elle suit l'horloge de chaque téléphone.
 - **Mise à jour** : modifiez les fichiers puis renvoyez-les sur GitHub. Les téléphones récupèrent la nouvelle version à la prochaine ouverture.
 

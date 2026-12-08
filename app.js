@@ -235,7 +235,7 @@ function homeView() {
   <div class="card"><h2>Rejoindre une partie</h2><p class="sub">Collez le lien ou le code reçu.</p>
     <form id="joinf" class="row"><input id="jcode" placeholder="Lien ou code de la partie" style="flex:1 1 200px" autocomplete="off"><button class="btn p">Rejoindre</button></form>${msgHtml("join")}</div>
   <div class="card"><h2>Créer une partie</h2>
-    ${homeMode !== "create" ? `<p class="sub">Satan sera désigné en secret parmi les joueurs. Personne ne saura qui c'est.</p><button class="btn" data-act="hmode">Créer une nouvelle partie</button>` : `
+    ${homeMode !== "create" ? `<p class="sub">Satan sera tiré au sort parmi tous les joueurs, toi compris. Personne ne saura qui c'est.</p><button class="btn" data-act="hmode">Créer une nouvelle partie</button>` : `
     <form id="createf">
       <div class="grid"><div><label for="cn">Nom de la soirée</label><input id="cn" value="${getLang() === "it" ? "Secret Satan tra amici" : "Secret Satan entre amis"}" maxlength="60" required></div>
       <div><label for="cb">Budget par cadeau</label><input id="cb" value="20 €" maxlength="20"></div>
@@ -243,7 +243,6 @@ function homeView() {
       <div><label for="csu">Fin des interversions de Satan</label><input id="csu" type="datetime-local" value="${DEFAULT_DEADLINE}" required></div>
       <div><label for="cme">Votre prénom</label><input id="cme" maxlength="40" required autocomplete="given-name"></div></div>
       <label for="co">Les autres joueurs (un prénom par ligne)</label><textarea id="co" placeholder="Julie&#10;Thomas&#10;Inès"></textarea>
-      <label for="cp">Mot de passe de l'espace Satan (à ne donner qu'à Satan)</label><input id="cp" type="password" minlength="4" maxlength="60" required autocomplete="new-password">
       <label for="cgl">Liste des gages (un par ligne)</label><textarea id="cgl" data-noi18n>${esc(defaultGages().join("\n"))}</textarea>
       <label class="chk"><input type="checkbox" id="cm" checked> Éviter les échanges réciproques (A offre à B et B offre à A)</label>
       ${msgHtml("create")}<div class="row" style="margin-top:14px"><button class="btn p">Créer la partie</button><button type="button" class="btn" data-act="hmode">Annuler</button></div>
@@ -291,9 +290,12 @@ function meView() {
     coupCard = `<div class="card" style="background:var(--red);color:#fff;border:0"><h2>Coup d'éclat de Satan !</h2><p>${coupText(c)}</p>${extra}</div>`;
   }
   const rv = revealed(), when = revealAt();
-  const roleCard = drawn ? `<div class="card"><h3>Mon rôle secret</h3>${!roleOpen ? `<p class="sub">Regarde-le à l'abri des regards.</p><button class="btn s" data-act="role">Voir mon rôle</button>`
+  const isSatan = satanId() === me;
+  const roleCard = `<div class="card"><h3>Mon rôle secret</h3>${!roleOpen ? `<p class="sub">Regarde-le à l'abri des regards.</p><button class="btn s" data-act="role">Voir mon rôle</button>`
+    : isSatan ? `<div class="card" style="background:var(--red);color:#fff;border:0;margin:8px 0"><h3>Tu es Satan</h3><p>Le sort t'a désigné. Garde le secret : accepte ou refuse les pactes, lance le tirage, choisis quand ouvrir les enveloppes, puis sème le chaos. Tout se passe dans l'onglet Satan, avec ton code PIN.</p></div><button class="btn s" data-act="role">Cacher</button>`
+    : !drawn ? `<p>Tu n'es pas Satan. L'Exorciste sera désigné au tirage : reviens voir ton rôle à ce moment-là.</p><button class="btn s" data-act="role">Cacher</button>`
     : exo ? `<div class="card" style="background:var(--gold);color:#2a1d00;border:0;margin:8px 0"><h3>Mission secrète : tu es l'Exorciste</h3><p>Personne ne le sait, pas même Satan. Enquête discrètement : qui est Satan ? Au Procès, tu accuseras en premier. Si tu le trouves, il est démasqué devant tout le monde.</p></div><button class="btn s" data-act="role">Cacher</button>`
-    : `<p>Tu n'as pas de rôle secret. Ouvre l'œil quand même : Satan est parmi vous.</p><button class="btn s" data-act="role">Cacher</button>`}</div>` : "";
+    : `<p>Tu n'as pas de rôle secret. Ouvre l'œil quand même : Satan est parmi vous.</p><button class="btn s" data-act="role">Cacher</button>`}</div>`;
   return `${coupCard}${swapped.map(e => `<div class="warn"><b>Satan a modifié ton tirage${e.coup ? " (coup d'éclat)" : ""}.</b> ${rv ? "Rouvre ton enveloppe : tu n'offres plus à la même personne." : "Ton tirage a changé avant l'ouverture des enveloppes."} <span class="sub">${fmtDate(e.t)}</span></div>`).join("")}
   ${spied.map(s => `<div class="warn"><b>Satan vous a épié.</b> Il sait à qui vous offrez votre cadeau. <span class="sub">${fmtDate(s.t)}</span></div>`).join("")}
   ${!drawn ? `<div class="card"><h2>Le tirage n'a pas encore eu lieu</h2>
@@ -421,8 +423,8 @@ function coupFields(root) {
   if (bl) bl.textContent = T(t.value === "wait" ? "Deuxième personne (facultatif)" : "Deuxième personne");
 }
 function satanView() {
-  if (!satan) return `<div class="card"><h2>Espace de Satan</h2><p class="sub">Tout le monde voit cet onglet. Seul Satan connaît le mot de passe.</p>
-    <form id="orgf"><label for="opw">Mot de passe</label><input id="opw" type="password" autocomplete="current-password" required>${msgHtml("org")}<button class="btn p" style="margin-top:12px">Entrer</button></form></div>`;
+  if (!satan) return `<div class="card"><h2>Espace de Satan</h2><p class="sub">Tout le monde voit cet onglet, mais seul Satan peut y entrer. Il confirme avec son code PIN.</p>
+    <form id="orgf"><label for="opw">Ton code PIN</label><input id="opw" class="pins" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required>${msgHtml("org")}<button class="btn p" style="margin-top:12px">Entrer</button></form></div>`;
   const ph = phase(), bs = bribes(), pend = bs.filter(b => b.status === "pending"), done = bs.filter(b => b.status !== "pending").reverse();
   const joined = P().filter(x => x.pin).length, withA = P().filter(x => G.assigns[x.id]);
   const phaseCard = ph === "market" ? `<p>${joined}/${P().length} joueurs inscrits. ${pend.length ? `<b>${pend.length} pacte(s) en attente.</b>` : ""}</p>
@@ -614,21 +616,20 @@ document.addEventListener("submit", async e => {
     location.hash = "g=" + m[1];
   }
   if (f === "createf") {
-    const meName = v("cme").trim(), others = v("co").split(/\n|,/).map(s => s.trim().replace(/\s+/g, " ")).filter(Boolean), pw = v("cp");
+    const meName = v("cme").trim(), others = v("co").split(/\n|,/).map(s => s.trim().replace(/\s+/g, " ")).filter(Boolean);
     const all = [meName, ...others], low = all.map(s => s.toLowerCase()), until = new Date(v("csu")).getTime();
     if (!meName) { msg.create = { t: "Indiquez votre prénom." }; render(); return; }
     if (others.length < 2) { msg.create = { t: "Ajoutez au moins 2 autres joueurs." }; render(); return; }
     if (new Set(low).size !== low.length) { msg.create = { t: "Deux joueurs ont le même prénom : ajoutez une initiale." }; render(); return; }
-    if (pw.length < 4) { msg.create = { t: "Mot de passe : 4 caractères minimum." }; render(); return; }
     if (!until) { msg.create = { t: "Indiquez la fin des interversions." }; render(); return; }
     const gl = lines(v("cgl"));
     if (gl.length < 2) { msg.create = { t: "Indiquez au moins 2 gages : Satan démasqué peut devoir en choisir deux." }; render(); return; }
     const players = all.map(n => ({ id: newId() + rnd(1e4), name: n.slice(0, 40), ex: null, pin: null }));
     const k = newId() + newId();
-    const game = { v: 2, name: v("cn").trim() || "Secret Satan", budget: v("cb").trim(), date: v("cd").trim(), gages: gl, swapUntil: until, noMutual: $("#cm").checked, phase: "market", k, o: ob(players[0].id, k), oh: await sha(k + ":" + pw), i: null, coup: null, created: Date.now(), trial: { ...T0 } };
+    const game = { v: 2, name: v("cn").trim() || "Secret Satan", budget: v("cb").trim(), date: v("cd").trim(), gages: gl, swapUntil: until, noMutual: $("#cm").checked, phase: "market", k, o: ob(players[rnd(players.length)].id, k), i: null, coup: null, created: Date.now(), trial: { ...T0 } };
     try {
       const g = await B.create(game, players);
-      ss.set("ss-org-" + g, true); homeMode = "join"; skipKeep = true; location.hash = "g=" + g;
+      homeMode = "join"; skipKeep = true; location.hash = "g=" + g;
       setTimeout(() => toast("Partie créée. Connectez-vous avec votre prénom."), 300);
     } catch (err) { msg.create = { t: "Création impossible : " + (err.message || err) }; render(); }
   }
@@ -649,8 +650,9 @@ document.addEventListener("submit", async e => {
     msg.bribe = { ok: 1, t: "Pacte signé. Satan répondra en secret." }; skipKeep = true; render();
   }
   if (f === "orgf") {
-    if (await sha(G.game.k + ":" + v("opw")) === G.game.oh) { satan = true; ss.set("ss-org-" + gid, true); msg = {}; skipKeep = true; render(); }
-    else { msg.org = { t: "Mot de passe incorrect." }; skipKeep = true; render(); }
+    const ok = satanId() === me && G.players[me] && (await sha(gid + ":" + me + ":" + v("opw"))) === G.players[me].pin;
+    if (ok) { satan = true; ss.set("ss-org-" + gid, true); msg = {}; skipKeep = true; render(); }
+    else { msg.org = { t: "Accès refusé : seul Satan peut entrer ici." }; skipKeep = true; render(); }
   }
   if (f === "addf") {
     const n = v("newp").trim().replace(/\s+/g, " ");
