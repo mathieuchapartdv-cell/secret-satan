@@ -27,6 +27,14 @@ Elle fonctionne sur Android et iPhone, sans compte : chaque joueur choisit son p
 
 - **Langues** : français et italien. Le sélecteur FR / IT est en haut de chaque écran, et le choix est mémorisé sur chaque téléphone. Les traductions sont dans `i18n.js`.
 
+## Règles du jeu
+
+- **À lire sur GitHub** : [REGLES.md](REGLES.md) (français) et [REGOLE.md](REGOLE.md) (italien).
+- **En PDF**, à envoyer aux joueurs : [Regles du jeu - Secret Satan.pdf](Regles%20du%20jeu%20-%20Secret%20Satan.pdf) et [Regole del gioco - Secret Satan.pdf](Regole%20del%20gioco%20-%20Secret%20Satan.pdf).
+- **Dans l'appli** : bouton « Règles » en haut de chaque écran, avec un sommaire et un lien vers le PDF, dans la langue choisie.
+
+Pour modifier les règles, éditez `REGLES.md` et `REGOLE.md`, puis régénérez l'écran de l'appli avec `python tools/build-rules.py` (module `markdown` requis : `pip install markdown`).
+
 ## Essayer tout de suite (mode démo)
 
 Sans configuration, l'appli tourne en mode démo : tout reste sur un seul appareil.
@@ -114,6 +122,7 @@ Une fois l'appli en ligne, https://www.pwabuilder.com peut générer un APK Andr
 | --- | --- |
 | `index.html` | Page et styles |
 | `app.js` | Toute la logique : tirage, pactes, interversions, coup d'éclat, Procès, synchronisation |
+| `rules.js` | Règles affichées dans l'appli, générées depuis `REGLES.md` et `REGOLE.md` |
 | `i18n.js` | Traductions de l'interface (français → italien) |
 | `config.js` | Configuration Firebase, à remplir |
 | `firestore.rules` | Règles de sécurité à coller dans Firebase |

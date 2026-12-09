@@ -244,6 +244,8 @@ const IT = [
   ["Trop tard pour l'appliquer : la période d'interversion est finie.", "Troppo tardi per applicarlo: il periodo degli scambi è finito."],
   ["Accepter t'empêchera ensuite de changer la personne qui lui offre son cadeau.", "Accettare ti impedirà poi di cambiare la persona che gli fa il regalo."],
   ["La période d'interversion est terminée.", "Il periodo degli scambi è finito."],
+  ["Règles", "Regole"], ["Fermer les règles", "Chiudi le regole"], ["Sommaire", "Indice"], ["Télécharger le PDF", "Scarica il PDF"],
+  ["Retour au jeu", "Torna al gioco"], ["Haut de page", "Torna su"],
   ["Erreur :", "Errore:"],
   ["n'est pas Satan.", "non è Satana."], ["Satan et ceux qui lui ont vendu leur âme (", "Satana e quelli che gli hanno venduto l'anima ("],
   ["Satan n'a pas été démasqué.", "Satana non è stato smascherato."], ["1 gage", "1 penitenza"], ["2 gages", "2 penitenze"],

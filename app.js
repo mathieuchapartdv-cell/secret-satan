@@ -1,5 +1,6 @@
 import { firebaseConfig } from "./config.js";
 import { T, translate, getLang, setLang, locale } from "./i18n.js";
+import { RULES } from "./rules.js";
 
 /* ============ Outils ============ */
 const $ = s => document.querySelector(s);
@@ -131,7 +132,7 @@ function solve(ids, ban, force, noMutual) {
 /* ============ État ============ */
 const T0 = { step: 1, ir: false, ia: null, iok: null, v: null, fa: null, fok: null, rv: false };
 let B = null, G = null, gid = null, me = null, satan = false, tab = "me", unsub = null;
-let opened = false, roleOpen = false, lastSpy = "", loadErr = "", pick = null, msg = {}, skipKeep = false, homeMode = "join";
+let rulesOpen = false, opened = false, roleOpen = false, lastSpy = "", loadErr = "", pick = null, msg = {}, skipKeep = false, homeMode = "join";
 
 const P = () => Object.values(G.players).sort((a, b) => a.name.localeCompare(b.name, "fr"));
 const nm = id => (G.players[id] || {}).name || "?";
@@ -200,7 +201,7 @@ function header() {
     <div class="lang" data-noi18n role="group" aria-label="Langue / Lingua"><button data-act="lang" data-l="fr" aria-pressed="${getLang() === "fr"}">FR</button><button data-act="lang" data-l="it" aria-pressed="${getLang() === "it"}">IT</button></div>
     <h1 data-noi18n>${esc(g ? g.name : "Secret Satan")}</h1>
     <p>${g ? `<span class="chip w">${esc(phaseLabel())}</span>` : "Tirage au sort, Satan caché parmi vous et pactes secrets."}</p>
-    ${g && me ? `<div class="who">Joueur : <b style="color:#fff">${esc(nm(me))}</b><button data-act="logout">Changer de joueur</button><button data-act="home">Mes parties</button></div>` : gid ? `<div class="who"><button data-act="home">Mes parties</button></div>` : ""}</div>
+    <div class="who">${g && me ? `Joueur : <b style="color:#fff">${esc(nm(me))}</b><button data-act="logout">Changer de joueur</button>` : ""}${gid ? `<button data-act="home">Mes parties</button>` : ""}<button data-act="rulesview">${rulesOpen ? "Fermer les règles" : "Règles"}</button></div></div>
     <svg viewBox="0 0 96 96" aria-hidden="true"><path d="M22 34 14 8l22 18z M74 34l8-26-22 18z" fill="#B3162B"/><circle cx="48" cy="54" r="34" fill="#1E0D12" stroke="#3A1A22" stroke-width="2"/><circle cx="48" cy="54" r="22" fill="#E8B04A"/><circle cx="48" cy="54" r="15" fill="none" stroke="#B9802A" stroke-width="2"/><path d="M41 50l2 6M55 50l-2 6M40 58h16" stroke="#5A3A0A" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
   </div></header>`;
 }
@@ -215,10 +216,20 @@ function tabs() {
   const t = (k, l, dot) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-act="tab" data-t="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ico[k]}</svg>${l}${dot ? '<span class="dot"></span>' : ""}</button>`;
   return `<nav class="tabs" aria-label="Navigation"><div class="in" role="tablist">${t("me", "Moi")}${t("m", "Pactes")}${t("j", "Procès", phase() === "trial")}${t("o", "Satan", pend)}</div></nav>`;
 }
+/* ---------- Règles du jeu ---------- */
+function rulesView() {
+  const R = RULES[getLang()] || RULES.fr;
+  return `<div class="card"><h2>${esc(R.title.replace(/^Secret Satan – /, ""))}</h2>
+    <nav class="toc" aria-label="Sommaire"><p class="sub">Sommaire</p><div class="row">${R.sections.map(x => `<button class="btn s" data-act="rulesgo" data-id="${esc(x.id)}" data-noi18n>${esc(x.title)}</button>`).join("")}</div></nav>
+    <div class="row" style="margin-top:12px"><a class="btn s g" href="${esc(encodeURI(R.pdf))}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Télécharger le PDF</a><button class="btn s" data-act="rulesview">Retour au jeu</button></div></div>
+  <div data-noi18n>${R.sections.map(x => `<section class="card rules" id="r-${esc(x.id)}"><h2>${esc(x.title)}</h2>${x.html}</section>`).join("")}</div>
+  <div class="row" style="justify-content:center;margin-bottom:16px"><button class="btn s" data-act="rulestop">Haut de page</button><button class="btn s" data-act="rulesview">Retour au jeu</button></div>`;
+}
 function render() {
   const app = $("#app"), k = keepForm(app);
   let body;
-  if (!gid) body = header() + `<main>${homeView()}</main>`;
+  if (rulesOpen) body = header() + `<main>${rulesView()}</main>` + (gid && G && me && !loadErr ? tabs() : "");
+  else if (!gid) body = header() + `<main>${homeView()}</main>`;
   else if (loadErr) body = header() + `<main><div class="card"><h2>Oups</h2><p>${esc(loadErr)}</p><button class="btn" data-act="home">Retour</button></div></main>`;
   else if (!G) body = header() + `<main><p class="sub">Connexion à la partie…</p></main>`;
   else if (!me) body = header() + `<main>${loginView()}</main>`;
@@ -540,7 +551,10 @@ function doDraw() {
 }
 
 const A = {
-  tab: b => { tab = b.dataset.t; msg = {}; render(); scrollTo({ top: 0 }); },
+  tab: b => { tab = b.dataset.t; rulesOpen = false; msg = {}; render(); scrollTo({ top: 0 }); },
+  rulesview: () => { rulesOpen = !rulesOpen; render(); scrollTo({ top: 0 }); },
+  rulesgo: b => { const e = document.getElementById("r-" + b.dataset.id); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); },
+  rulestop: () => scrollTo({ top: 0, behavior: "smooth" }),
   home: () => { location.hash = ""; },
   hmode: () => { homeMode = homeMode === "create" ? "join" : "create"; msg = {}; render(); },
   logout: () => { ls.del("ss-me-" + gid); ss.del("ss-org-" + gid); me = null; satan = false; pick = null; opened = false; roleOpen = false; tab = "me"; render(); },
