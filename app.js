@@ -186,7 +186,7 @@ function restoreForm(root, k) {
   if (skipKeep) { skipKeep = false; return; }
   for (const [id, v] of Object.entries(k.o)) { const e = root.querySelector("#" + CSS.escape(id)); if (!e || e.dataset.live) continue; if (e.type === "checkbox") e.checked = v; else if ([...(e.options || [])].length ? [...e.options].some(o => o.value === v) : true) e.value = v; }
   if (k.focus) { const e = root.querySelector("#" + CSS.escape(k.focus)); if (e) e.focus(); }
-  const bt = root.querySelector("#bt"); if (bt && root.querySelector("#bgw")) root.querySelector("#bgw").hidden = bt.value === "spy";
+  const bt = root.querySelector("#bt"); if (bt && root.querySelector("#bgw")) root.querySelector("#bgw").hidden = bt.value === "spy" || bt.value === "keep";
   coupFields(root);
   if (prefill && root.querySelector("#bt")) { const bt = root.querySelector("#bt"), bg = root.querySelector("#bg"); if ([...bt.options].some(o => o.value === "force")) { bt.value = "force"; root.querySelector("#bgw").hidden = false; if (bg) bg.value = prefill; } prefill = null; }
   const bl = root.querySelector("#bgl"), btt = root.querySelector("#bt"); if (bl && btt) bl.textContent = T(btt.value === "ban" ? "Le joueur à éviter" : "Le joueur à qui je veux offrir");
@@ -312,7 +312,7 @@ function meView() {
       <p class="sub" style="margin-top:10px">Budget : ${esc(G.game.budget || "libre")}${G.game.date ? " · Échange : " + esc(G.game.date) : ""}</p>
       ${canSwap() ? `<p class="sub">Attention : jusqu'au ${fmtLong(deadline())}, Satan peut encore intervertir les tirages.</p>` : ""}</div>`
     : `<div class="card"><h2>Pas de tirage pour toi</h2><p>Tu as été ajouté après le tirage. Préviens Satan… ou n'importe qui, puisque personne ne sait qui c'est.</p></div>`}
-  ${spyPaid && giver && opened ? `<div class="note"><b>Ton pacte a payé :</b> c'est ${esc(nm(giver))} qui t'offre un cadeau.</div>` : spyPaid && giver ? `<div class="note">Ton pacte a payé. Ouvre ton enveloppe pour savoir qui t'offre un cadeau.</div>` : ""}
+  ${spyPaid && giver ? `<div class="note"><b>Ton pacte a payé :</b> c'est ${esc(nm(giver))} qui t'offre un cadeau.</div>` : ""}
   ${roleCard}
   <div class="card"><h3>Inviter les autres</h3><p class="sub">N'importe qui peut envoyer le lien : ça ne trahit personne.</p><button class="btn s" data-act="invite">Partager le lien de la partie</button></div>`;
 }
@@ -328,16 +328,16 @@ function marketView() {
     <button class="btn s" data-act="rules">Partager les règles</button></div>
   <div class="card parch"><h2>Pacte</h2>
     ${!open ? `<p class="note">Les pactes sont fermés.</p>` : `<form id="bribef">
-      <label for="bt" style="margin-top:4px">Ce que je demande</label><select id="bt" data-ch="bt">${ph === "market" ? opt("force", "Choisir à qui j'offre", "") + opt("ban", "Éviter quelqu'un en plus de mon exclusion", "") : ""}${opt("spy", "Savoir qui m'offre mon cadeau", "")}</select>
-      <div id="bgw"${ph !== "market" ? " hidden" : ""}><label for="bg" id="bgl">Le joueur à qui je veux offrir</label><select id="bg">${P().filter(x => x.id !== me).map(x => opt(x.id, x.name, "")).join("")}</select></div>
+      <label for="bt" style="margin-top:4px">Ce que je demande</label><select id="bt" data-ch="bt">${ph === "market" || canSwap() ? opt("force", "Choisir à qui j'offre", "") : ""}${ph === "market" ? opt("ban", "Éviter quelqu'un en plus de mon exclusion", "") : ""}${opt("spy", "Savoir qui m'offre mon cadeau", "")}${ph === "market" || canSwap() ? opt("keep", "Garder la personne qui m'offre mon cadeau", "") : ""}</select>
+      <div id="bgw"${ph !== "market" && !canSwap() ? " hidden" : ""}><label for="bg" id="bgl">Le joueur à qui je veux offrir</label><select id="bg">${P().filter(x => x.id !== me).map(x => opt(x.id, x.name, "")).join("")}</select></div>
       <label for="bo">Mon offrande à Satan</label><input id="bo" placeholder="ex. une boîte de chocolats" maxlength="80" required>
-      ${ph === "drawn" ? `<p class="sub">Tirage fait : seul le pacte « savoir qui m'offre » est encore possible.</p>` : ""}
+      ${ph === "drawn" ? `<p class="sub">${canSwap() ? `Tirage fait : jusqu'au ${fmtLong(deadline())}, Satan peut encore intervertir pour te faire offrir à qui tu veux, ou te garantir la personne qui t'offre.` : "La période d'interversion est finie : seul le pacte « savoir qui m'offre » est encore possible."}</p>` : ""}
       ${msgHtml("bribe")}<button class="btn g" style="margin-top:12px">Vendre mon âme à Satan</button></form>`}</div>
-  <div class="card"><h3>Mes pactes (${mineB.length})</h3>${mineB.length ? `<ul class="list">${mineB.map(b => `<li><div>${goal(b, true)}<div class="sub">offrande : ${esc(b.offer)} · ${fmtDate(b.t)}</div>${ph === "market" && b.status !== "refused" && (b.status === "outbid" || rivals(b).length) ? `<p class="warn" style="margin:8px 0 0">Guerre de damnés : quelqu'un d'autre convoite aussi ${esc(nm(b.target))}. <button class="btn s g" style="margin-top:6px" data-act="outbid" data-t="${esc(b.target)}">Surenchérir</button></p>` : ""}</div>${st(b)}</li>`).join("")}</ul>` : `<p class="sub">Aucun pour l'instant.</p>`}</div>`;
+  <div class="card"><h3>Mes pactes (${mineB.length})</h3>${mineB.length ? `<ul class="list">${mineB.map(b => `<li><div>${goal(b, true)}<div class="sub">offrande : ${esc(b.offer)} · ${fmtDate(b.t)}</div>${(ph === "market" || canSwap()) && b.status !== "refused" && (b.status === "outbid" || rivals(b).length) ? `<p class="warn" style="margin:8px 0 0">Guerre de damnés : quelqu'un d'autre convoite aussi ${esc(nm(b.target))}. <button class="btn s g" style="margin-top:6px" data-act="outbid" data-t="${esc(b.target)}">Surenchérir</button></p>` : ""}</div>${st(b)}</li>`).join("")}</ul>` : `<p class="sub">Aucun pour l'instant.</p>`}</div>`;
 }
 function goal(b, first) {
-  if (first) return b.type === "spy" ? "Savoir qui m'offre mon cadeau" : b.type === "force" ? `Offrir à <b>${esc(nm(b.target))}</b>` : `Ne pas offrir à <b>${esc(nm(b.target))}</b>`;
-  return b.type === "force" ? `offrir à <b>${esc(nm(b.target))}</b>` : b.type === "ban" ? `ne pas offrir à <b>${esc(nm(b.target))}</b>` : "savoir qui lui offre son cadeau";
+  if (first) return b.type === "spy" ? "Savoir qui m'offre mon cadeau" : b.type === "keep" ? "Garder la personne qui m'offre mon cadeau" : b.type === "force" ? `Offrir à <b>${esc(nm(b.target))}</b>` : `Ne pas offrir à <b>${esc(nm(b.target))}</b>`;
+  return b.type === "force" ? `offrir à <b>${esc(nm(b.target))}</b>` : b.type === "ban" ? `ne pas offrir à <b>${esc(nm(b.target))}</b>` : b.type === "keep" ? "garder la personne qui lui offre son cadeau" : "savoir qui lui offre son cadeau";
 }
 function regLine(b) {
   const head = b.status === "accepted" || b.status === "outbid" ? "a vendu son âme à Satan" : "a tenté de vendre son âme à Satan";
@@ -349,7 +349,7 @@ function regRows() {
   return [
     ...bribes().map(b => ({ k: "b:" + b.id, t: b.t, h: regLine(b) })),
     ...Object.values(G.spies).map(s => ({ k: "s:" + s.id, t: s.t, h: `<b>Satan</b> a épié le tirage de ${esc(nm(s.target))}.<div class="sub">${fmtDate(s.t)}</div>` })),
-    ...events().filter(e => e.type === "swap").map(e => ({ k: "e:" + e.id, t: e.t, h: `${e.coup ? "<b>Coup d'éclat :</b> " : ""}<b>Satan</b> a interverti les Secret Satan de ${esc(nm(e.a))} et ${esc(nm(e.b))}.<div class="sub">${fmtDate(e.t)}</div>` }))
+    ...events().filter(e => e.type === "swap").map(e => ({ k: "e:" + e.id, t: e.t, h: `${e.coup ? "<b>Coup d'éclat :</b> " : e.pact ? "<b>Pour honorer un pacte,</b> " : ""}<b>Satan</b> a interverti les Secret Satan de ${esc(nm(e.a))} et ${esc(nm(e.b))}.<div class="sub">${fmtDate(e.t)}</div>` }))
   ].sort((a, b) => a.t - b.t);
 }
 function registry() {
@@ -437,7 +437,7 @@ function satanView() {
       <div class="row"><button class="btn" data-act="trialreset" data-confirm>Recommencer le Procès</button>${ph === "trial" ? `<button class="btn" data-act="trialclose" data-confirm>Revenir avant le Procès</button>` : ""}</div>`;
   const pSel = (id, ex) => `<select id="${id}">${withA.filter(x => x.id !== ex).map(x => opt(x.id, x.name, "")).join("")}</select>`;
   return `${msgHtml("orgtop")}<div class="card"><h2>Satan</h2>${phaseCard}<div class="row" style="margin-top:12px"><button class="btn s" data-act="orgout">Verrouiller l'espace</button></div></div>
-  ${ph === "market" || ph === "drawn" ? `<div class="card"><h2>Pactes en attente (${pend.length})</h2>${pend.length ? `<ul class="list">${pend.map(b => `<li><div><b>${esc(nm(b.from))}</b> veut ${goal(b)}<div class="sub">offrande : ${esc(b.offer)} · ${fmtDate(b.t)}</div>${rivals(b).length ? `<p class="sub" style="color:var(--gold);margin:4px 0 0">Guerre avec ${rivals(b).map(r => esc(nm(r.from)) + " (" + esc(r.offer) + ")").join(", ")}. Accepter celui-ci fait perdre les autres.</p>` : ""}</div>
+  ${ph === "market" || ph === "drawn" ? `<div class="card"><h2>Pactes en attente (${pend.length})</h2>${pend.length ? `<ul class="list">${pend.map(b => `<li><div><b>${esc(nm(b.from))}</b> veut ${goal(b)}<div class="sub">offrande : ${esc(b.offer)} · ${fmtDate(b.t)}</div>${rivals(b).length ? `<p class="sub" style="color:var(--gold);margin:4px 0 0">Guerre avec ${rivals(b).map(r => esc(nm(r.from)) + " (" + esc(r.offer) + ")").join(", ")}. Accepter celui-ci fait perdre les autres.</p>` : ""}${ph === "drawn" && b.type === "force" ? `<p class="sub" style="margin:4px 0 0">${canSwap() ? "Accepter intervertira automatiquement les tirages pour honorer ce pacte." : "Trop tard pour l'appliquer : la période d'interversion est finie."}</p>` : ""}${b.type === "keep" ? `<p class="sub" style="margin:4px 0 0">Accepter t'empêchera ensuite de changer la personne qui lui offre son cadeau.</p>` : ""}</div>
       <div class="row"><button class="btn s g" data-act="bset" data-id="${b.id}" data-st="accepted">Accepter</button><button class="btn s" data-act="bset" data-id="${b.id}" data-st="refused">Refuser</button></div></li>`).join("")}</ul>` : `<p class="sub">Rien pour l'instant.</p>`}
       <p class="sub">Pour brouiller les pistes, tu peux aussi signer un pacte toi-même dans l'onglet Pactes : le registre t'affichera comme un joueur.</p></div>` : ""}
   ${ph === "drawn" ? `<div class="card"><h2>Ouverture des enveloppes</h2>
@@ -502,11 +502,21 @@ function swapProblem(a, b) {
   if (nb === b) return `${nm(b)} devrait s'offrir un cadeau à lui-même.`;
   if (G.players[a] && G.players[a].ex === na) return `Ça irait contre l'exclusion de ${nm(a)}.`;
   if (G.players[b] && G.players[b].ex === nb) return `Ça irait contre l'exclusion de ${nm(b)}.`;
+  const kept = new Set(bribes().filter(x => x.type === "keep" && x.status === "accepted").map(x => x.from));
+  for (const r of [nb, na]) if (kept.has(r)) return `${nm(r)} a vendu son âme pour garder la personne qui lui offre son cadeau.`;
   return null;
 }
-async function doSwap(a, b, isCoup, gp) {
+async function doSwap(a, b, isCoup, gp, pact) {
   const na = G.assigns[b].r, nb = G.assigns[a].r;
-  await B.swap(gid, a, na, b, nb, { type: "swap", a, b, t: Date.now(), coup: !!isCoup }, gp);
+  await B.swap(gid, a, na, b, nb, { type: "swap", a, b, t: Date.now(), coup: !!isCoup, pact: !!pact }, gp);
+}
+/* Pacte « offrir à X » accepté après le tirage : interversion avec celui qui offre à X */
+async function applyForce(x) {
+  const q = Object.keys(G.assigns).find(k => G.assigns[k].r === x.target);
+  if (!G.assigns[x.from] || !q) return "Ce joueur n'a pas de tirage.";
+  if (q === x.from) return null;
+  const pb = swapProblem(x.from, q); if (pb) return pb;
+  await doSwap(x.from, q, false, null, true); return null;
 }
 
 function doDraw() {
@@ -555,7 +565,12 @@ const A = {
   bset: b => run(async () => {
     const x = G.bribes[b.dataset.id]; if (!x) return;
     if (b.dataset.st === "accepted") for (const r of rivals(x).filter(r => r.status === "accepted")) await B.setBribe(gid, r.id, { status: "outbid", rt: Date.now() });
-    await B.setBribe(gid, x.id, { status: b.dataset.st, rt: Date.now() });
+    let applied = x.applied ?? null;
+    if (b.dataset.st === "accepted" && x.type === "force" && phase() === "drawn") {
+      const pb = canSwap() ? await applyForce(x) : "La période d'interversion est terminée.";
+      applied = !pb; msg.orgtop = pb ? { t: `Pacte accepté, mais impossible à appliquer : ${pb}` } : { ok: 1, t: `Pacte honoré : ${nm(x.from)} offre maintenant à ${nm(x.target)}.` };
+    }
+    await B.setBribe(gid, x.id, { status: b.dataset.st, rt: Date.now(), applied });
   }),
   outbid: b => { prefill = b.dataset.t; render(); const o = $("#bo"); if (o) { o.focus(); o.scrollIntoView({ block: "center" }); } },
   draw: () => run(async () => { const d = doDraw(); if (!d) { msg.orgtop = { t: "Impossible de trouver un tirage avec ces exclusions. Demandez à quelqu'un d'en changer." }; render(); return; } await B.draw(gid, d.res, d.bp, d.gp); msg.orgtop = { ok: 1, t: "Tirage effectué. Les enveloppes restent scellées jusqu'à la date que tu choisiras." }; lastSpy = ""; }),
@@ -603,7 +618,7 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("change", e => {
   const t = e.target, k = t.dataset.ch; if (!k) return;
-  if (k === "bt") { const w = $("#bgw"), l = $("#bgl"); if (w) w.hidden = t.value === "spy"; if (l) l.textContent = T(t.value === "ban" ? "Le joueur à éviter" : "Le joueur à qui je veux offrir"); }
+  if (k === "bt") { const w = $("#bgw"), l = $("#bgl"); if (w) w.hidden = t.value === "spy" || t.value === "keep"; if (l) l.textContent = T(t.value === "ban" ? "Le joueur à éviter" : "Le joueur à qui je veux offrir"); }
   if (k === "ct") coupFields(document);
   if (k === "er" && t.checked && document.querySelectorAll('input[name="er"]:checked').length > 5) { t.checked = false; toast("5 lignes au maximum"); }
   if (k === "ex") run(() => B.setPlayer(gid, me, { ex: t.value || null }));
@@ -644,7 +659,7 @@ document.addEventListener("submit", async e => {
     me = pick; pick = null; msg = {}; ls.set("ss-me-" + gid, me); skipKeep = true; render();
   }
   if (f === "bribef") {
-    const type = v("bt"), target = type === "spy" ? null : v("bg"), offer = v("bo").trim();
+    const type = v("bt"), target = type === "spy" || type === "keep" ? null : v("bg"), offer = v("bo").trim();
     if (!offer) { msg.bribe = { t: "Quelle offrande accompagne ton âme ?" }; render(); return; }
     await run(() => B.addBribe(gid, { from: me, type, target, offer: offer.slice(0, 80), status: "pending", t: Date.now(), applied: null }), "bribe");
     msg.bribe = { ok: 1, t: "Pacte signé. Satan répondra en secret." }; skipKeep = true; render();
